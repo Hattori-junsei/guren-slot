@@ -257,17 +257,21 @@ export function initATypeTab(sound) {
   function switchTab(nextTab) {
     activeTab = nextTab;
     const isAT = nextTab === 'AT';
-    tabAT.classList.toggle('active', isAT);
-    tabA.classList.toggle('active', !isAT);
-    panelAT.classList.toggle('hidden', !isAT);
-    panelA.classList.toggle('hidden', isAT);
+    if (window.__switchSlotTab) {
+      window.__switchSlotTab(nextTab);
+    } else {
+      tabAT.classList.toggle('active', isAT);
+      tabA.classList.toggle('active', !isAT);
+      panelAT.classList.toggle('hidden', !isAT);
+      panelA.classList.toggle('hidden', isAT);
+      panelAT.style.display = isAT ? '' : 'none';
+      panelA.style.display = isAT ? 'none' : '';
+      brandSub.textContent = isAT ? 'スマスロ' : 'Aタイプ';
+      brandTitle.textContent = isAT ? '紅蓮ノ刻' : '宵桜';
+    }
     if (isAT) {
-      brandSub.textContent = 'スマスロ';
-      brandTitle.textContent = '紅蓮ノ刻';
       window.dispatchEvent(new Event('resize'));
     } else {
-      brandSub.textContent = 'Aタイプ';
-      brandTitle.textContent = '宵桜';
       reels.resize();
       reels.render();
       updateUI();
@@ -276,6 +280,9 @@ export function initATypeTab(sound) {
 
   tabAT.addEventListener('click', () => switchTab('AT'));
   tabA.addEventListener('click', () => switchTab('A'));
+  if (location.hash === '#a') {
+    setTimeout(() => switchTab('A'), 0);
+  }
 
   aEl.leverBtn.addEventListener('click', handleLever);
   aEl.stopBtns.forEach((btn, idx) => btn.addEventListener('click', () => handleStop(idx)));

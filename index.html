@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>紅蓮ノ刻｜スマスロ風Webスロット</title>
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -23,11 +23,11 @@
 
     <!-- 機種切替タブ -->
     <nav class="machine-tabs" aria-label="機種切替">
-      <button id="tabAT" class="machine-tab active" data-tab="AT">
+      <button type="button" id="tabAT" class="machine-tab active" data-tab="AT">
         <span class="tab-kind">AT機</span>
         <strong>紅蓮ノ刻</strong>
       </button>
-      <button id="tabA" class="machine-tab" data-tab="A">
+      <button type="button" id="tabA" class="machine-tab" data-tab="A">
         <span class="tab-kind">Aタイプ</span>
         <strong>宵桜</strong>
       </button>
@@ -336,6 +336,36 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=2"></script>
+  <script>
+    // フォールバック＆即時タブ切替（ES Modules読み込み前・キャッシュ対策）
+    (function () {
+      function applyTab(name) {
+        var isAT = name !== 'A';
+        var tabAT = document.getElementById('tabAT');
+        var tabA = document.getElementById('tabA');
+        var panelAT = document.getElementById('panelAT');
+        var panelA = document.getElementById('panelA');
+        var brandSub = document.getElementById('brandSub');
+        var brandTitle = document.getElementById('brandTitle');
+        if (!tabAT || !tabA || !panelAT || !panelA) return;
+        tabAT.classList.toggle('active', isAT);
+        tabA.classList.toggle('active', !isAT);
+        panelAT.classList.toggle('hidden', !isAT);
+        panelA.classList.toggle('hidden', isAT);
+        panelAT.style.display = isAT ? '' : 'none';
+        panelA.style.display = isAT ? 'none' : '';
+        if (brandSub) brandSub.textContent = isAT ? 'スマスロ' : 'Aタイプ';
+        if (brandTitle) brandTitle.textContent = isAT ? '紅蓮ノ刻' : '宵桜';
+        try { history.replaceState(null, '', isAT ? '#at' : '#a'); } catch (e) {}
+      }
+      window.__switchSlotTab = applyTab;
+      var tAT = document.getElementById('tabAT');
+      var tA = document.getElementById('tabA');
+      if (tAT) tAT.addEventListener('click', function () { applyTab('AT'); });
+      if (tA) tA.addEventListener('click', function () { applyTab('A'); });
+      if (location.hash === '#a') applyTab('A');
+    })();
+  </script>
 </body>
 </html>
