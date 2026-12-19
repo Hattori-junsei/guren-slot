@@ -37,60 +37,59 @@ function createSymbolSprites(width, height) {
     const unit = Math.min(width, height);
 
     if (sym === SYMBOLS.SEVEN) {
-      // 紅蓮の赤7
+      // 紅蓮の赤7（横幅を大きくして高速回転中でも目押ししやすい塊感）
       ctx.save();
       ctx.shadowColor = 'rgba(220, 38, 38, 0.55)';
-      ctx.shadowBlur = 12;
-      const g = ctx.createLinearGradient(cx - unit * 0.35, cy - unit * 0.35, cx + unit * 0.35, cy + unit * 0.35);
+      ctx.shadowBlur = 10;
+      const g = ctx.createLinearGradient(cx - width * 0.4, cy - height * 0.4, cx + width * 0.4, cy + height * 0.4);
       g.addColorStop(0, '#ff4d4d');
       g.addColorStop(0.5, '#c8102e');
       g.addColorStop(1, '#6e000e');
       ctx.fillStyle = g;
       ctx.strokeStyle = '#ffd166';
-      ctx.lineWidth = Math.max(3, unit * 0.05);
+      ctx.lineWidth = Math.max(3, Math.min(width, height) * 0.055);
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(cx - unit * 0.34, cy - unit * 0.30);
-      ctx.lineTo(cx + unit * 0.34, cy - unit * 0.30);
-      ctx.lineTo(cx + unit * 0.30, cy - unit * 0.14);
-      ctx.lineTo(cx + unit * 0.04, cy + unit * 0.34);
-      ctx.lineTo(cx - unit * 0.15, cy + unit * 0.34);
-      ctx.lineTo(cx + unit * 0.10, cy - unit * 0.12);
-      ctx.lineTo(cx - unit * 0.30, cy - unit * 0.12);
+      ctx.moveTo(cx - width * 0.40, cy - height * 0.38);
+      ctx.lineTo(cx + width * 0.40, cy - height * 0.38);
+      ctx.lineTo(cx + width * 0.36, cy - height * 0.14);
+      ctx.lineTo(cx + width * 0.06, cy + height * 0.40);
+      ctx.lineTo(cx - width * 0.18, cy + height * 0.40);
+      ctx.lineTo(cx + width * 0.11, cy - height * 0.12);
+      ctx.lineTo(cx - width * 0.36, cy - height * 0.12);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.shadowBlur = 0;
-      // 漢数字「七」ハイライト
-      ctx.fillStyle = 'rgba(255, 240, 180, 0.9)';
-      ctx.font = `900 ${Math.round(unit * 0.18)}px serif`;
+      ctx.fillStyle = 'rgba(255, 244, 196, 0.95)';
+      ctx.font = `900 ${Math.round(Math.min(height * 0.24, width * 0.17))}px serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('紅蓮', cx - unit * 0.08, cy - unit * 0.21);
+      ctx.fillText('紅蓮', cx - width * 0.08, cy - height * 0.25);
       ctx.restore();
     } else if (sym === SYMBOLS.BAR) {
-      // 黒漆の鬼札 BAR
+      // 黒漆の鬼札 BAR（横幅いっぱいで目押ししやすい帯型）
       ctx.save();
-      const rw = unit * 0.78;
-      const rh = unit * 0.44;
+      const rw = width * 0.86;
+      const rh = height * 0.62;
       const rx = cx - rw / 2;
       const ry = cy - rh / 2;
       const grad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
       grad.addColorStop(0, '#2a2220');
-      grad.addColorStop(0.5, '#0f0c0b');
+      grad.addColorStop(0.5, '#0b0807');
       grad.addColorStop(1, '#261b18');
       ctx.fillStyle = grad;
       roundRect(ctx, rx, ry, rw, rh, 10);
       ctx.fill();
-      ctx.strokeStyle = '#d4a24c';
-      ctx.lineWidth = Math.max(3, unit * 0.04);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = Math.max(3, Math.min(width, height) * 0.05);
       ctx.stroke();
-      ctx.strokeStyle = '#c8102e';
+      ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 2;
       roundRect(ctx, rx + 5, ry + 5, rw - 10, rh - 10, 6);
       ctx.stroke();
-      ctx.fillStyle = '#f8e5a0';
-      ctx.font = `900 ${Math.round(unit * 0.24)}px serif`;
+      ctx.fillStyle = '#fef08a';
+      ctx.font = `900 ${Math.round(Math.min(height * 0.36, width * 0.24))}px serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('鬼 刻', cx, cy + 1);
@@ -380,8 +379,8 @@ export class ReelController {
     this.flashLines = [];
     this.flashTimer = 0;
 
-    // 回転速度（コマ/秒）：約80回転/分 = 28コマ/秒
-    this.speed = 28.0;
+    // 回転速度（コマ/秒）：実機規定 79.7回転/分 = 27.9コマ/秒（1周 約0.753秒）
+    this.speed = 27.9;
 
     this.resize();
     this.render();
