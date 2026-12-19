@@ -11,8 +11,8 @@
     <!-- ヘッダー -->
     <header class="cabinet-header">
       <div class="brand">
-        <span class="brand-sub">スマスロ</span>
-        <h1>紅蓮ノ刻</h1>
+        <span id="brandSub" class="brand-sub">スマスロ</span>
+        <h1 id="brandTitle">紅蓮ノ刻</h1>
       </div>
       <div class="header-badges">
         <span id="settingBadge" class="badge badge-gold">設定 6</span>
@@ -21,8 +21,20 @@
       </div>
     </header>
 
-    <!-- メインレイアウト -->
-    <main class="cabinet-body">
+    <!-- 機種切替タブ -->
+    <nav class="machine-tabs" aria-label="機種切替">
+      <button id="tabAT" class="machine-tab active" data-tab="AT">
+        <span class="tab-kind">AT機</span>
+        <strong>紅蓮ノ刻</strong>
+      </button>
+      <button id="tabA" class="machine-tab" data-tab="A">
+        <span class="tab-kind">Aタイプ</span>
+        <strong>宵桜</strong>
+      </button>
+    </nav>
+
+    <!-- メインレイアウト（AT機: 紅蓮ノ刻） -->
+    <main id="panelAT" class="cabinet-body">
       <!-- 液晶＋リール -->
       <section class="machine-col">
         <!-- 液晶演出エリア -->
@@ -183,8 +195,144 @@
       </aside>
     </main>
 
+    <!-- メインレイアウト（Aタイプ: 宵桜） -->
+    <main id="panelA" class="cabinet-body hidden">
+      <section class="machine-col a-machine-col">
+        <!-- 宵桜ランプ＋液晶 -->
+        <div id="aLcdScreen" class="a-lcd-screen">
+          <div class="a-lamp-wrap">
+            <div id="yoizakuraLamp" class="yoizakura-lamp">
+              <span class="lamp-flower">🌸</span>
+              <span class="lamp-label">宵桜</span>
+            </div>
+            <div class="a-lcd-info">
+              <div id="aStageName" class="a-stage">通常時</div>
+              <div id="aMainNumber" class="a-main-num">0G</div>
+              <div id="aBanner" class="a-banner">合算 1/66〜1/88（BB 168枚 / RB 64枚）</div>
+            </div>
+          </div>
+          <div id="aReachBox" class="a-reach-box hidden"></div>
+        </div>
+
+        <!-- Aタイプリール -->
+        <div class="reel-frame a-reel-frame">
+          <div class="payline-markers left">
+            <span></span><span class="main"></span><span></span>
+          </div>
+          <div class="reels-grid">
+            <canvas id="aReel0" class="reel-canvas"></canvas>
+            <canvas id="aReel1" class="reel-canvas"></canvas>
+            <canvas id="aReel2" class="reel-canvas"></canvas>
+          </div>
+          <div class="payline-markers right">
+            <span></span><span class="main"></span><span></span>
+          </div>
+        </div>
+
+        <div class="status-strip">
+          <span id="aLastRoleText">役: -</span>
+          <span id="aLastPayoutText">払出: 0枚</span>
+          <span id="aSlipText">スベリ: -</span>
+        </div>
+
+        <div class="controls-panel">
+          <div class="stop-buttons">
+            <button id="aStop0" class="stop-btn a-stop-btn" disabled>左 <small>A</small></button>
+            <button id="aStop1" class="stop-btn a-stop-btn" disabled>中 <small>S</small></button>
+            <button id="aStop2" class="stop-btn a-stop-btn" disabled>右 <small>D</small></button>
+          </div>
+          <div class="action-buttons">
+            <button id="aLeverBtn" class="lever-btn a-lever-btn">
+              <span class="lever-main">レバーON</span>
+              <span class="lever-sub">Space / Tap</span>
+            </button>
+            <button id="aAutoBtn" class="sub-btn">オート: OFF</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="select-wrap">
+            設定
+            <select id="aSettingSelect">
+              <option value="1">設定 1 (1/88・97.7%)</option>
+              <option value="2">設定 2 (1/84・100.1%)</option>
+              <option value="3">設定 3 (1/80・102.7%)</option>
+              <option value="4">設定 4 (1/75・105.9%)</option>
+              <option value="5">設定 5 (1/71・109.2%)</option>
+              <option value="6" selected>設定 6 (1/66・112.9%)</option>
+            </select>
+          </label>
+          <select id="aNoticeSelect" class="tool-btn">
+            <option value="LAMP">告知: 宵桜ランプ</option>
+            <option value="REACH">告知: リーチ目のみ</option>
+          </select>
+          <button id="aSim1000Btn" class="tool-btn">1000G高速</button>
+          <button id="aResetBtn" class="tool-btn tool-danger">台リセット</button>
+        </div>
+      </section>
+
+      <aside class="data-col">
+        <div class="panel-card">
+          <h2 class="panel-title">データカウンター（宵桜 Aタイプ）</h2>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">総回転数</span>
+              <span id="aStatTotalG" class="stat-val">0G</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">現在ゲーム</span>
+              <span id="aStatCurrentG" class="stat-val">0G</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">当日差枚</span>
+              <span id="aStatDiff" class="stat-val">0枚</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">出玉率</span>
+              <span id="aStatRtp" class="stat-val">0.0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">BIG (168枚)</span>
+              <span id="aStatBB" class="stat-val">0回 (-)</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">REG (64枚)</span>
+              <span id="aStatRB" class="stat-val">0回 (-)</span>
+            </div>
+            <div class="stat-item" style="grid-column: span 2;">
+              <span class="stat-label">ボーナス合算（ジャグラー約2倍）</span>
+              <span id="aStatTotal" class="stat-val">0回 (-)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">スランプグラフ</h2>
+          <canvas id="aSlumpCanvas" class="slump-canvas"></canvas>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">小役カウンター &amp; リール仕様</h2>
+          <div class="role-grid">
+            <div>リプレイ: <strong id="aCntReplay">0</strong></div>
+            <div>小判(8枚): <strong id="aCntBell">0</strong></div>
+            <div>瓢箪(スイカ): <strong id="aCntWatermelon">0</strong></div>
+            <div>桜花(チェリー): <strong id="aCntCherry">0</strong></div>
+          </div>
+          <p class="a-note">※こだわり制御：ゲチェナ（右下段赤7）・チェリー対角ボーナス・小役ハズレ・最大4コマスベリ対応。ボーナス成立時は目押しで赤7/BARを揃えてください。</p>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">ボーナス履歴</h2>
+          <ul id="aHistoryList" class="history-list">
+            <li class="history-empty">まだ当たりがありません</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
     <footer class="cabinet-footer">
-      <span>『紅蓮ノ刻』 現行スマスロ規制準拠シミュレーター（有利区間差枚+2,400枚切断 / ツラヌキ上位AT / +19,000枚コンプリート）</span>
+      <span>『紅蓮ノ刻』（AT機）＆『宵桜』（Aタイプ）｜GitHub Pages 公開用シミュレーター</span>
     </footer>
   </div>
 

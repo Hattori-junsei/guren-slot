@@ -4,6 +4,7 @@ import { ReelController } from './reels.js';
 import { SoundManager } from './sound.js';
 import { GAME_CONSTANTS, FLAGS } from './config.js';
 import { STATE_LABELS, drawSlumpGraph, formatYuuriBar } from './ui.js';
+import { initATypeTab } from './a-main.js';
 
 const STORAGE_KEY = 'guren_slot_save_v1';
 
@@ -74,6 +75,7 @@ const el = {
 
 const engine = new SlotEngine(6);
 const sound = new SoundManager();
+const aTab = initATypeTab(sound);
 const reels = new ReelController([
   document.getElementById('reel0'),
   document.getElementById('reel1'),
@@ -410,7 +412,7 @@ el.resetBtn.addEventListener('click', () => {
 
 // キーボード操作（Spaceでレバー/順押し停止、A/S/Dで個別停止）
 window.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (aTab.getActiveTab() !== 'AT' || e.repeat) return;
   const k = e.key.toLowerCase();
   if (k === ' ') {
     e.preventDefault();
@@ -432,9 +434,11 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  reels.resize();
-  reels.render();
-  drawSlumpGraph(el.slumpCanvas, engine.slumpHistory);
+  if (aTab.getActiveTab() === 'AT') {
+    reels.resize();
+    reels.render();
+    updateUI();
+  }
 });
 
 // アニメーションループ
@@ -444,8 +448,9 @@ function loop(now) {
   prevTime = now;
 
   reels.update(dt);
+  aTab.tick(dt);
 
-  if (autoPlay && !engine.isComplete) {
+  if (autoPlay && aTab.getActiveTab() === 'AT' && !engine.isComplete) {
     autoTimer -= dt;
     if (autoTimer <= 0) {
       if (!isSpinning) {

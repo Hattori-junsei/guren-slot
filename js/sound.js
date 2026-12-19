@@ -106,4 +106,18 @@ export class SoundManager {
       this.tone(n, 0.45, 'triangle', 0.12, i * 0.11);
     });
   }
+
+  playGako() {
+    // 「ガコッ！」＆「ペカッ！」風のAタイプ告知音
+    this.unlock();
+    this.tone(95, 0.16, 'sawtooth', 0.24, 0, 38);
+    this.tone(1320, 0.18, 'triangle', 0.11, 0.02, 1760);
+    this.tone(2093, 0.24, 'sine', 0.09, 0.05);
+  }
+
+  playReachEye() {
+    this.tone(659, 0.10, 'triangle', 0.10, 0);
+    this.tone(987, 0.14, 'triangle', 0.10, 0.08);
+    this.tone(1318, 0.20, 'sine', 0.10, 0.16);
+  }
 }
