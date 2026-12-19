@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>紅蓮ノ刻｜スマスロ風Webスロット</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="cabinet-header">
+      <div class="brand">
+        <span class="brand-sub">スマスロ</span>
+        <h1>紅蓮ノ刻</h1>
+      </div>
+      <div class="header-badges">
+        <span id="settingBadge" class="badge badge-gold">設定 6</span>
+        <span id="stateBadge" class="badge state-normal">通常時</span>
+        <button id="muteBtn" class="icon-btn" title="サウンド切替">🔊</button>
+      </div>
+    </header>
+
+    <!-- メインレイアウト -->
+    <main class="cabinet-body">
+      <!-- 液晶＋リール -->
+      <section class="machine-col">
+        <!-- 液晶演出エリア -->
+        <div id="lcdScreen" class="lcd-screen state-normal">
+          <div class="lcd-top-row">
+            <span id="lcdStageName" class="lcd-stage">通常時</span>
+            <span id="lcdStageSub" class="lcd-sub">規定G数・レア役でATを狙え</span>
+          </div>
+
+          <div class="lcd-center">
+            <div id="lcdMainNumber" class="lcd-main-num">0G</div>
+            <div id="lcdBanner" class="lcd-banner">レバーONで勝負！</div>
+            <!-- 押し順ナビ -->
+            <div id="naviPanel" class="navi-panel" aria-hidden="true">
+              <div class="navi-slot" data-reel="0">-</div>
+              <div class="navi-slot" data-reel="1">-</div>
+              <div class="navi-slot" data-reel="2">-</div>
+            </div>
+          </div>
+
+          <!-- 有利区間差枚ゲージ -->
+          <div class="yuuri-bar-wrap">
+            <div class="yuuri-bar-label">
+              <span>有利区間差枚</span>
+              <span id="yuuriDiffText">0 / +2,400枚</span>
+            </div>
+            <div class="yuuri-bar-track">
+              <div id="yuuriBarFill" class="yuuri-bar-fill"></div>
+            </div>
+          </div>
+
+          <!-- 演出フラッシュ／カットイン -->
+          <div id="cutinOverlay" class="cutin-overlay hidden">
+            <div id="cutinText" class="cutin-text"></div>
+          </div>
+        </div>
+
+        <!-- 3リール -->
+        <div class="reel-frame">
+          <div class="payline-markers left">
+            <span></span><span class="main"></span><span></span>
+          </div>
+          <div class="reels-grid">
+            <canvas id="reel0" class="reel-canvas"></canvas>
+            <canvas id="reel1" class="reel-canvas"></canvas>
+            <canvas id="reel2" class="reel-canvas"></canvas>
+          </div>
+          <div class="payline-markers right">
+            <span></span><span class="main"></span><span></span>
+          </div>
+        </div>
+
+        <!-- スリップ・出目ログ -->
+        <div class="status-strip">
+          <span id="lastRoleText">役: -</span>
+          <span id="lastPayoutText">払出: 0枚</span>
+          <span id="slipText">スベリ: -</span>
+        </div>
+
+        <!-- 操作パネル -->
+        <div class="controls-panel">
+          <div class="stop-buttons">
+            <button id="stop0" class="stop-btn" disabled>左 <small>A</small></button>
+            <button id="stop1" class="stop-btn" disabled>中 <small>S</small></button>
+            <button id="stop2" class="stop-btn" disabled>右 <small>D</small></button>
+          </div>
+          <div class="action-buttons">
+            <button id="leverBtn" class="lever-btn">
+              <span class="lever-main">レバーON</span>
+              <span class="lever-sub">Space / Tap</span>
+            </button>
+            <button id="autoBtn" class="sub-btn">オート: OFF</button>
+          </div>
+        </div>
+
+        <!-- ツールバー -->
+        <div class="toolbar">
+          <label class="select-wrap">
+            設定
+            <select id="settingSelect">
+              <option value="1">設定 1 (97.5%)</option>
+              <option value="2">設定 2 (98.9%)</option>
+              <option value="3">設定 3 (101.2%)</option>
+              <option value="4">設定 4 (105.5%)</option>
+              <option value="5">設定 5 (110.2%)</option>
+              <option value="6" selected>設定 6 (114.9%)</option>
+            </select>
+          </label>
+          <button id="sim1000Btn" class="tool-btn">1000G高速</button>
+          <button id="resetBtn" class="tool-btn tool-danger">台リセット</button>
+        </div>
+      </section>
+
+      <!-- データカウンター＆スランプグラフ -->
+      <aside class="data-col">
+        <div class="panel-card">
+          <h2 class="panel-title">データカウンター</h2>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">総回転数</span>
+              <span id="statTotalG" class="stat-val">0G</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">現在ハマリ</span>
+              <span id="statCurrentG" class="stat-val">0G</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">当日差枚</span>
+              <span id="statDiff" class="stat-val">0枚</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">出玉率</span>
+              <span id="statRtp" class="stat-val">0.0%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">初当たり</span>
+              <span id="statHits" class="stat-val">0回 (-)</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">最高一撃</span>
+              <span id="statMaxPayout" class="stat-val">0枚</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">ツラヌキ切断</span>
+              <span id="statCuts" class="stat-val">0回</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">上位AT突入</span>
+              <span id="statSuperHits" class="stat-val">0回</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">スランプグラフ（コンプリート +19,000枚）</h2>
+          <canvas id="slumpCanvas" class="slump-canvas"></canvas>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">小役カウンター</h2>
+          <div class="role-grid">
+            <div>リプレイ: <strong id="cntReplay">0</strong></div>
+            <div>ベル: <strong id="cntBell">0</strong></div>
+            <div>スイカ(瓢箪): <strong id="cntWatermelon">0</strong></div>
+            <div>弱チェ(桜): <strong id="cntWCherry">0</strong></div>
+            <div>強チェ(桜): <strong id="cntSCherry">0</strong></div>
+            <div>チャンス目: <strong id="cntChance">0</strong></div>
+            <div>中段チェリー: <strong id="cntMCherry">0</strong></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">大当たり履歴</h2>
+          <ul id="historyList" class="history-list">
+            <li class="history-empty">まだ当たりがありません</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="cabinet-footer">
+      <span>『紅蓮ノ刻』 現行スマスロ規制準拠シミュレーター（有利区間差枚+2,400枚切断 / ツラヌキ上位AT / +19,000枚コンプリート）</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
