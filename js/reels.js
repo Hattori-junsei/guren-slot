@@ -242,13 +242,30 @@ function chooseStopPosition(reelIdx, pressedTopPos, flag, stopOrderSoFar, stoppe
   }
   // ※回転方向は上から下へ流れるため、押下後に下方向へズレる＝indexが減少する方向
 
-  const isTargetNaviCorrect = (() => {
-    const target = NAVI_ORDER_MAP[flag];
-    if (!target) return false;
-    return target[currentStopIdx] === reelIdx;
+  const targetOrder = NAVI_ORDER_MAP[flag] || null;
+  const isBellFlag = flag === FLAGS.BELL_COMMON || Boolean(targetOrder);
+  // これまでの停止順＋今回のリールが、ナビ順の先頭から完全一致しているか判定
+  const isNaviMatchedSoFar = (() => {
+    if (!targetOrder) return false;
+    for (let i = 0; i < stopOrderSoFar.length; i++) {
+      if (stopOrderSoFar[i] !== targetOrder[i]) return false;
+    }
+    return targetOrder[stopOrderSoFar.length] === reelIdx;
   })();
 
-  const isBellFlag = flag === FLAGS.BELL_COMMON || Boolean(NAVI_ORDER_MAP[flag]);
+  const isCherryFlag =
+    flag === FLAGS.WEAK_CHERRY ||
+    flag === FLAGS.STRONG_CHERRY ||
+    flag === FLAGS.MIDDLE_CHERRY;
+
+  // 成立役として揃ってよい図柄（これ以外の3つ揃いは矛盾なので禁止）
+  let expectedAlignedSym = null;
+  if (flag === FLAGS.BONUS_7) expectedAlignedSym = SYMBOLS.SEVEN;
+  else if (flag === FLAGS.WATERMELON) expectedAlignedSym = SYMBOLS.WATERMELON;
+  else if (flag === FLAGS.REPLAY) expectedAlignedSym = SYMBOLS.REPLAY;
+  else if (flag === FLAGS.BELL_COMMON || (targetOrder && isNaviMatchedSoFar)) {
+    expectedAlignedSym = SYMBOLS.BELL;
+  }
 
   // 既に確定しているリールの出目を取得
   const getExisting = (rIdx, row) => {
@@ -258,30 +275,28 @@ function chooseStopPosition(reelIdx, pressedTopPos, flag, stopOrderSoFar, stoppe
 
   // スコアリング関数
   let bestPos = candidates[0];
-  let bestScore = -9999;
+  let bestScore = -99999;
 
   for (const pos of candidates) {
     const win = getWindow(reelIdx, pos);
     let score = 0;
 
     if (flag === FLAGS.BONUS_7) {
-      // 赤7を中段に引き込む
       if (win[1] === SYMBOLS.SEVEN) score += 100;
       else if (win.includes(SYMBOLS.SEVEN)) score += 30;
     } else if (flag === FLAGS.MIDDLE_CHERRY) {
-      if (reelIdx === 0 && win[1] === SYMBOLS.CHERRY) score += 120;
+      if (reelIdx === 0 && win[1] === SYMBOLS.CHERRY) score += 140;
       if (reelIdx === 2 && (win[1] === SYMBOLS.SEVEN || win[1] === SYMBOLS.BAR)) score += 40;
     } else if (flag === FLAGS.STRONG_CHERRY) {
-      if (reelIdx === 0 && (win[0] === SYMBOLS.CHERRY || win[2] === SYMBOLS.CHERRY)) score += 100;
-      if (reelIdx === 0 && win[1] === SYMBOLS.CHERRY) score -= 50; // 中段は避ける
+      if (reelIdx === 0 && (win[0] === SYMBOLS.CHERRY || win[2] === SYMBOLS.CHERRY)) score += 120;
+      if (reelIdx === 0 && win[1] === SYMBOLS.CHERRY) score -= 200;
       if (reelIdx === 2 && (win[1] === SYMBOLS.SEVEN || win[1] === SYMBOLS.BAR || win[2] === SYMBOLS.SEVEN)) score += 60;
     } else if (flag === FLAGS.WEAK_CHERRY) {
-      if (reelIdx === 0 && (win[0] === SYMBOLS.CHERRY || win[2] === SYMBOLS.CHERRY)) score += 100;
-      if (reelIdx === 0 && win[1] === SYMBOLS.CHERRY) score -= 50;
+      if (reelIdx === 0 && (win[0] === SYMBOLS.CHERRY || win[2] === SYMBOLS.CHERRY)) score += 120;
+      if (reelIdx === 0 && win[1] === SYMBOLS.CHERRY) score -= 200;
       if (reelIdx === 2 && win[1] !== SYMBOLS.SEVEN && win[1] !== SYMBOLS.BAR) score += 30;
     } else if (flag === FLAGS.WATERMELON) {
-      // 平行・斜めにスイカを揃える
-      if (win.includes(SYMBOLS.WATERMELON)) score += 40;
+      if (win.includes(SYMBOLS.WATERMELON)) score += 45;
       for (const line of PAY_LINES) {
         const mySym = win[line.rows[reelIdx]];
         if (mySym !== SYMBOLS.WATERMELON) continue;
@@ -289,7 +304,7 @@ function chooseStopPosition(reelIdx, pressedTopPos, flag, stopOrderSoFar, stoppe
         for (let r = 0; r < 3; r++) {
           if (r !== reelIdx && getExisting(r, line.rows[r]) === SYMBOLS.WATERMELON) matches++;
         }
-        score += matches * 35;
+        score += matches * 45;
       }
     } else if (flag === FLAGS.REPLAY) {
       for (const line of PAY_LINES) {
@@ -299,10 +314,9 @@ function chooseStopPosition(reelIdx, pressedTopPos, flag, stopOrderSoFar, stoppe
         for (let r = 0; r < 3; r++) {
           if (r !== reelIdx && getExisting(r, line.rows[r]) === SYMBOLS.REPLAY) matches++;
         }
-        score += matches * 30 + (line.name === '中段' ? 12 : 0);
+        score += matches * 40 + (line.name === '中段' ? 12 : 0);
       }
-    } else if (flag === FLAGS.BELL_COMMON || (isBellFlag && isTargetNaviCorrect)) {
-      // ベル揃い狙い
+    } else if (flag === FLAGS.BELL_COMMON || (isBellFlag && isNaviMatchedSoFar)) {
       for (const line of PAY_LINES) {
         const mySym = win[line.rows[reelIdx]];
         if (mySym !== SYMBOLS.BELL) continue;
@@ -310,43 +324,30 @@ function chooseStopPosition(reelIdx, pressedTopPos, flag, stopOrderSoFar, stoppe
         for (let r = 0; r < 3; r++) {
           if (r !== reelIdx && getExisting(r, line.rows[r]) === SYMBOLS.BELL) matches++;
         }
-        score += matches * 32 + (line.name === '中段' ? 15 : 0);
+        score += matches * 42 + (line.name === '中段' ? 15 : 0);
       }
-    } else if (isBellFlag && !isTargetNaviCorrect) {
-      // 押し順不正解：ベルが3つ揃わないように外す
-      if (stopOrderSoFar.length === 2) {
-        for (const line of PAY_LINES) {
-          const others = [0, 1, 2].filter((r) => r !== reelIdx);
-          if (
-            getExisting(others[0], line.rows[others[0]]) === SYMBOLS.BELL &&
-            getExisting(others[1], line.rows[others[1]]) === SYMBOLS.BELL &&
-            win[line.rows[reelIdx]] === SYMBOLS.BELL
-          ) {
-            score -= 100;
-          }
-        }
-      }
+    } else if (isBellFlag && !isNaviMatchedSoFar) {
       if (win[1] !== SYMBOLS.BELL) score += 10;
     } else if (flag === FLAGS.CHANCE_ME) {
-      // チャンス目：テンパイハズレやリプレイ・スイカ非一直線
       if (reelIdx === 0 && win[1] === SYMBOLS.SEVEN) score += 15;
-      if (reelIdx === 2) {
-        // 最後の1リールでどの役も揃えない
-        for (const line of PAY_LINES) {
-          const a = getExisting(0, line.rows[0]);
-          const b = getExisting(1, line.rows[1]);
-          const c = win[line.rows[2]];
-          if (a && a === b && b === c) score -= 120;
-        }
-      }
-    } else {
-      // ハズレ：小役・7が揃わない位置
-      if (reelIdx === 0 && win.includes(SYMBOLS.CHERRY)) score -= 60;
-      if (stopOrderSoFar.length === 2) {
-        for (const line of PAY_LINES) {
-          const syms = [0, 1, 2].map((r) => (r === reelIdx ? win[line.rows[r]] : getExisting(r, line.rows[r])));
-          if (syms[0] && syms[0] === syms[1] && syms[1] === syms[2]) {
-            score -= 150;
+    }
+
+    // === 矛盾防止ガード（全フラグ共通） ===
+    // 1) チェリー非成立時に左リールへチェリーを絶対に出さない
+    if (!isCherryFlag && reelIdx === 0 && win.includes(SYMBOLS.CHERRY)) {
+      score -= 400;
+    }
+    // 2) 第3停止時：成立役以外の3つ揃いは全ライン徹底排除！
+    if (stopOrderSoFar.length === 2) {
+      for (const line of PAY_LINES) {
+        const syms = [0, 1, 2].map((r) =>
+          r === reelIdx ? win[line.rows[r]] : getExisting(r, line.rows[r])
+        );
+        if (syms[0] && syms[0] === syms[1] && syms[1] === syms[2]) {
+          if (syms[0] === expectedAlignedSym) {
+            score += 120; // 成立役が正しく揃うラインは加点
+          } else {
+            score -= 800; // 別役が揃う矛盾ラインは超絶ペナルティ
           }
         }
       }

@@ -273,8 +273,15 @@ export function chooseAStopPosition(
 
   const targetSym = pendingBonus === 'BIG' ? A_SYMBOLS.RED7 : A_SYMBOLS.BAR;
 
+  // このフラグで揃ってよい図柄（これ以外の3つ揃いは矛盾なので絶対回避）
+  let expectedAlignedSym = null;
+  if (wantBell) expectedAlignedSym = A_SYMBOLS.BELL;
+  else if (wantReplay) expectedAlignedSym = A_SYMBOLS.REPLAY;
+  else if (wantWatermelon) expectedAlignedSym = A_SYMBOLS.WATERMELON;
+  else if (!wantCherry && pendingBonus) expectedAlignedSym = targetSym;
+
   let bestPos = candidates[0];
-  let bestScore = -9999;
+  let bestScore = -99999;
 
   for (const pos of candidates) {
     const win = getAWindow(reelIdx, pos);
@@ -285,7 +292,7 @@ export function chooseAStopPosition(
     if (wantCherry) {
       if (reelIdx === 0) {
         if (win[0] === A_SYMBOLS.CHERRY || win[2] === A_SYMBOLS.CHERRY) score += 110;
-        if (win[1] === A_SYMBOLS.CHERRY) score -= 40;
+        if (win[1] === A_SYMBOLS.CHERRY) score -= 200;
       } else if (reelIdx === 2) {
         if (isDuplicate && (win[1] === A_SYMBOLS.RED7 || win[1] === A_SYMBOLS.BAR)) {
           score += 95;
@@ -296,14 +303,13 @@ export function chooseAStopPosition(
         score += 40;
       }
     } else if (wantBell) {
-      // 小役優先：ベルを引き込む
       for (const line of A_PAY_LINES) {
         if (win[line.rows[reelIdx]] !== A_SYMBOLS.BELL) continue;
         let m = 1;
         for (let r = 0; r < 3; r++) {
           if (r !== reelIdx && getExisting(r, line.rows[r]) === A_SYMBOLS.BELL) m++;
         }
-        score += m * 34 + (line.name === '中段' ? 14 : 0);
+        score += m * 42 + (line.name === '中段' ? 14 : 0);
       }
     } else if (wantReplay) {
       for (const line of A_PAY_LINES) {
@@ -312,7 +318,7 @@ export function chooseAStopPosition(
         for (let r = 0; r < 3; r++) {
           if (r !== reelIdx && getExisting(r, line.rows[r]) === A_SYMBOLS.REPLAY) m++;
         }
-        score += m * 34 + (line.name === '中段' ? 10 : 0);
+        score += m * 42 + (line.name === '中段' ? 10 : 0);
       }
     } else if (wantWatermelon) {
       if (win.includes(A_SYMBOLS.WATERMELON)) score += 35;
@@ -322,11 +328,9 @@ export function chooseAStopPosition(
         for (let r = 0; r < 3; r++) {
           if (r !== reelIdx && getExisting(r, line.rows[r]) === A_SYMBOLS.WATERMELON) m++;
         }
-        score += m * 42;
+        score += m * 46;
       }
     } else if (pendingBonus) {
-      // ボーナス成立中（小役ハズレ時）：
-      // ボーナス図柄を積極的に引き込み、揃える/リーチ目を魅せる！
       for (const line of A_PAY_LINES) {
         const mySym = win[line.rows[reelIdx]];
         if (mySym === targetSym) {
@@ -337,36 +341,27 @@ export function chooseAStopPosition(
           score += m * 55 + (line.name === '中段' ? 15 : 0);
         }
       }
-      // 右リールでゲチェナ演出（赤7が下段）も優遇
       if (pendingBonus === 'BIG' && reelIdx === 2 && win[2] === A_SYMBOLS.RED7) {
         score += 48;
       }
-      // 小役が揃わないようにガード
-      if (stopOrderSoFar.length === 2) {
-        for (const line of A_PAY_LINES) {
-          const syms = [0, 1, 2].map((r) =>
-            r === reelIdx ? win[line.rows[r]] : getExisting(r, line.rows[r])
-          );
-          if (
-            syms[0] &&
-            syms[0] === syms[1] &&
-            syms[1] === syms[2] &&
-            (syms[0] === A_SYMBOLS.BELL || syms[0] === A_SYMBOLS.REPLAY || syms[0] === A_SYMBOLS.WATERMELON)
-          ) {
-            score -= 180;
-          }
-        }
-      }
-    } else {
-      // 通常ハズレ：チェリーと小役揃いとボーナス揃いを回避
-      if (reelIdx === 0 && win.includes(A_SYMBOLS.CHERRY)) score -= 80;
-      if (stopOrderSoFar.length === 2) {
-        for (const line of A_PAY_LINES) {
-          const syms = [0, 1, 2].map((r) =>
-            r === reelIdx ? win[line.rows[r]] : getExisting(r, line.rows[r])
-          );
-          if (syms[0] && syms[0] === syms[1] && syms[1] === syms[2]) {
-            score -= 220;
+    }
+
+    // === 矛盾防止ガード（全フラグ共通） ===
+    // 1) チェリー非成立時に左リールへチェリーを絶対に出さない
+    if (!wantCherry && reelIdx === 0 && win.includes(A_SYMBOLS.CHERRY)) {
+      score -= 400;
+    }
+    // 2) 第3停止時：成立役以外の3つ揃いは全ライン徹底排除！
+    if (stopOrderSoFar.length === 2) {
+      for (const line of A_PAY_LINES) {
+        const syms = [0, 1, 2].map((r) =>
+          r === reelIdx ? win[line.rows[r]] : getExisting(r, line.rows[r])
+        );
+        if (syms[0] && syms[0] === syms[1] && syms[1] === syms[2]) {
+          if (syms[0] === expectedAlignedSym) {
+            score += 120;
+          } else {
+            score -= 800;
           }
         }
       }
